@@ -1,0 +1,3 @@
+## 2024-05-19 - Factorio Mod Surface Iteration Overhead
+**Learning:** In Factorio mods, iterating over all `game.surfaces` globally every few ticks can be a significant bottleneck in larger modpacks (like Space Exploration) which add many planetary surfaces. This overhead is worsened if the loop doing the iteration runs even when no entities on those surfaces are active or require updates.
+**Action:** When evaluating Factorio mods, always look for opportunities to compute surface-level data (like wind speed, pollution) lazily. Only fetch data when processing an entity that actually exists on that specific surface.
