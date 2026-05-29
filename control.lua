@@ -146,6 +146,9 @@ end)
 
 
 script.on_nth_tick(2, function(event)
+	-- ⚡ Bolt: Early return to save CPU when no turbines exist
+	if not next(global.turbines) then return end
+
 	local wind_orientations = {}
 	local wind_speeds = {}
 	for a,b in pairs(game.surfaces) do
