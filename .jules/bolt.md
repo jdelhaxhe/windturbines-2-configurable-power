@@ -1,0 +1,3 @@
+## 2024-05-24 - Factorio Surface Loop Overhead
+**Learning:** In Factorio mods, iterating over all `game.surfaces` every few ticks to pre-compute data can cause a massive performance bottleneck, especially in major modpacks (like Space Exploration) that create hundreds of surfaces. Furthermore, pre-computing this data for all surfaces when the mod only updates a fraction of entities (or a single entity) per tick results in completely wasted calculations and redundant table allocations.
+**Action:** Always compute surface properties lazily on the specific entity being updated, avoiding global surface iteration and table allocation inside `on_tick` or `on_nth_tick` handlers.
