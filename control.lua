@@ -146,18 +146,6 @@ end)
 
 
 script.on_nth_tick(2, function(event)
-	local wind_orientations = {}
-	local wind_speeds = {}
-	for a,b in pairs(game.surfaces) do
-		wind_orientations[a] = math.floor(b.wind_orientation*32+0.499)
-		if wind_orientations[a] > 31 then
-			wind_orientations[a] = 0
-		end
-		wind_orientations[a] = (wind_orientations[a] + 16) %31
-
-		wind_speeds[a] = b.wind_speed
-	end
-	
 	local runs = math.min(1,table_size(global.turbines)/20 + (global.fractional_tick or 0))
 	global.fractional_tick = runs % 1
 	for i=1,runs do
@@ -170,18 +158,26 @@ script.on_nth_tick(2, function(event)
 				remove_entry = global.iterate
 			else
 				local turbine = global.turbines[global.iterate]
-				if turbine.orientation ~= wind_orientations[turbine.surface] then
-					local position = turbine.base.position
-					local surface = turbine.base.surface
-					local level = turbine.level
-					local orientation = wind_orientations[turbine.surface]
+				local surface = turbine.base.surface
 
-					rendering.set_animation(turbine.turbine, "ownly_wind_turbine_mk"..level.."_"..orientation)
-					rendering.set_animation(turbine.shadow, "ownly_wind_turbine_shadow_"..orientation)
-
-					turbine.orientation = orientation
+				-- ⚡ Bolt: Lazily calculate wind properties only for the surface being updated
+				-- This avoids O(N) iteration over all game.surfaces and table allocations every 2 ticks
+				local wind_orientation = math.floor(surface.wind_orientation*32+0.499)
+				if wind_orientation > 31 then
+					wind_orientation = 0
 				end
-				local current_wind_speed = wind_speeds[turbine.base.surface.name]*WIND_SPEED_MULT
+				wind_orientation = (wind_orientation + 16) % 31
+
+				if turbine.orientation ~= wind_orientation then
+					local position = turbine.base.position
+					local level = turbine.level
+
+					rendering.set_animation(turbine.turbine, "ownly_wind_turbine_mk"..level.."_"..wind_orientation)
+					rendering.set_animation(turbine.shadow, "ownly_wind_turbine_shadow_"..wind_orientation)
+
+					turbine.orientation = wind_orientation
+				end
+				local current_wind_speed = surface.wind_speed*WIND_SPEED_MULT
 				if turbine.last_speed ~= current_wind_speed then
 					--game.print("new speed: "..current_wind_speed)
 					local expected_frame = (((game.tick * turbine.last_speed) + turbine.last_offset) % 24)
