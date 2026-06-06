@@ -1,0 +1,3 @@
+## 2024-06-06 - Iterate Over Surfaces Anti-Pattern
+**Learning:** In Factorio modding, a performance anti-pattern is an O(N) iteration over all `game.surfaces` proactively every single tick (or every Nth tick) just to cache values like wind speed, when only a few surfaces might have active entities being processed in that specific tick cycle.
+**Action:** Always lazily calculate and cache state on-demand specifically for the surfaces associated with the entities actually being processed in that loop cycle, thus ensuring the cost scales correctly with processed entities and avoids useless recalculation on idle surfaces.
