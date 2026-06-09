@@ -148,14 +148,16 @@ end)
 script.on_nth_tick(2, function(event)
 	local wind_orientations = {}
 	local wind_speeds = {}
-	for a,b in pairs(game.surfaces) do
-		wind_orientations[a] = math.floor(b.wind_orientation*32+0.499)
-		if wind_orientations[a] > 31 then
-			wind_orientations[a] = 0
+	local function get_surface_data(surface)
+		local name = surface.name
+		if not wind_orientations[name] then
+			local orientation = math.floor(surface.wind_orientation*32+0.499)
+			if orientation > 31 then
+				orientation = 0
+			end
+			wind_orientations[name] = (orientation + 16) % 31
+			wind_speeds[name] = surface.wind_speed
 		end
-		wind_orientations[a] = (wind_orientations[a] + 16) %31
-
-		wind_speeds[a] = b.wind_speed
 	end
 	
 	local runs = math.min(1,table_size(global.turbines)/20 + (global.fractional_tick or 0))
@@ -170,6 +172,7 @@ script.on_nth_tick(2, function(event)
 				remove_entry = global.iterate
 			else
 				local turbine = global.turbines[global.iterate]
+				get_surface_data(turbine.base.surface)
 				if turbine.orientation ~= wind_orientations[turbine.surface] then
 					local position = turbine.base.position
 					local surface = turbine.base.surface
