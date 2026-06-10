@@ -1,0 +1,3 @@
+## 2024-05-24 - Avoid Proactive Surface Iteration in Factorio Mods
+**Learning:** In Factorio modding, proactively looping over `game.surfaces` (especially in frequent events like `on_nth_tick`) is an O(N) performance anti-pattern. Calculating state for surfaces without active entities wastes CPU cycles.
+**Action:** When calculating surface-specific game state (like wind speed or orientation), always use lazy caching. Calculate state on-demand for specific surfaces associated with the processed entity within the tick's logic, caching the result to avoid redundant calculations within the same execution cycle.
