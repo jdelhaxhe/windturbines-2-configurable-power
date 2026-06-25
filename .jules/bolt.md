@@ -1,0 +1,3 @@
+## 2024-05-24 - Factorio Mod Optimization
+**Learning:** In Factorio modding, proactive O(N) iteration over all `game.surfaces` (such as in `on_nth_tick`) is a performance anti-pattern. This codebase originally iterated over all surfaces every 2 ticks to compute wind speed/orientation, even if those surfaces had no turbines.
+**Action:** Calculate and cache game state lazily on-demand for specific surfaces associated with the processed entity, rather than computing it globally for all surfaces upfront.
