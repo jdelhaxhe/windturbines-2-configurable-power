@@ -148,14 +148,17 @@ end)
 script.on_nth_tick(2, function(event)
 	local wind_orientations = {}
 	local wind_speeds = {}
-	for a,b in pairs(game.surfaces) do
-		wind_orientations[a] = math.floor(b.wind_orientation*32+0.499)
-		if wind_orientations[a] > 31 then
-			wind_orientations[a] = 0
-		end
-		wind_orientations[a] = (wind_orientations[a] + 16) %31
 
-		wind_speeds[a] = b.wind_speed
+	local function get_wind_data(surface_name)
+		if not wind_speeds[surface_name] then
+			local surface = game.surfaces[surface_name]
+			if surface then
+				local wo = math.floor(surface.wind_orientation * 32 + 0.499)
+				if wo > 31 then wo = 0 end
+				wind_orientations[surface_name] = (wo + 16) % 31
+				wind_speeds[surface_name] = surface.wind_speed
+			end
+		end
 	end
 	
 	local runs = math.min(1,table_size(global.turbines)/20 + (global.fractional_tick or 0))
@@ -170,6 +173,9 @@ script.on_nth_tick(2, function(event)
 				remove_entry = global.iterate
 			else
 				local turbine = global.turbines[global.iterate]
+				-- Calculate and cache game state lazily on-demand for specific surfaces associated with the processed entity
+				get_wind_data(turbine.surface)
+
 				if turbine.orientation ~= wind_orientations[turbine.surface] then
 					local position = turbine.base.position
 					local surface = turbine.base.surface
@@ -181,7 +187,7 @@ script.on_nth_tick(2, function(event)
 
 					turbine.orientation = orientation
 				end
-				local current_wind_speed = wind_speeds[turbine.base.surface.name]*WIND_SPEED_MULT
+				local current_wind_speed = wind_speeds[turbine.surface]*WIND_SPEED_MULT
 				if turbine.last_speed ~= current_wind_speed then
 					--game.print("new speed: "..current_wind_speed)
 					local expected_frame = (((game.tick * turbine.last_speed) + turbine.last_offset) % 24)
