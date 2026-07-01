@@ -1,0 +1,3 @@
+## 2024-05-24 - Proactive iteration over game.surfaces is a performance anti-pattern
+**Learning:** Iterating over all `game.surfaces` in frequent events like `on_nth_tick` can be a performance anti-pattern if we only need to process specific surfaces related to active entities. In Factorio, as games progress, many surfaces might be created (especially with mods like Space Exploration), but an entity loop might only interact with a subset of them.
+**Action:** Calculate and cache game state lazily on-demand for specific surfaces associated with the processed entity, rather than calculating it for all surfaces unconditionally at the start of the event handler.
