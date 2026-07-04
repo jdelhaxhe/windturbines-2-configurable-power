@@ -148,15 +148,6 @@ end)
 script.on_nth_tick(2, function(event)
 	local wind_orientations = {}
 	local wind_speeds = {}
-	for a,b in pairs(game.surfaces) do
-		wind_orientations[a] = math.floor(b.wind_orientation*32+0.499)
-		if wind_orientations[a] > 31 then
-			wind_orientations[a] = 0
-		end
-		wind_orientations[a] = (wind_orientations[a] + 16) %31
-
-		wind_speeds[a] = b.wind_speed
-	end
 	
 	local runs = math.min(1,table_size(global.turbines)/20 + (global.fractional_tick or 0))
 	global.fractional_tick = runs % 1
@@ -170,11 +161,24 @@ script.on_nth_tick(2, function(event)
 				remove_entry = global.iterate
 			else
 				local turbine = global.turbines[global.iterate]
-				if turbine.orientation ~= wind_orientations[turbine.surface] then
+
+				-- ⚡ Bolt: Lazily compute surface wind state on-demand instead of iterating all surfaces
+				local surface_name = turbine.surface
+				if not wind_orientations[surface_name] then
+					local b = turbine.base.surface
+					local orientation = math.floor(b.wind_orientation*32+0.499)
+					if orientation > 31 then
+						orientation = 0
+					end
+					wind_orientations[surface_name] = (orientation + 16) % 31
+					wind_speeds[surface_name] = b.wind_speed
+				end
+
+				if turbine.orientation ~= wind_orientations[surface_name] then
 					local position = turbine.base.position
 					local surface = turbine.base.surface
 					local level = turbine.level
-					local orientation = wind_orientations[turbine.surface]
+					local orientation = wind_orientations[surface_name]
 
 					rendering.set_animation(turbine.turbine, "ownly_wind_turbine_mk"..level.."_"..orientation)
 					rendering.set_animation(turbine.shadow, "ownly_wind_turbine_shadow_"..orientation)
