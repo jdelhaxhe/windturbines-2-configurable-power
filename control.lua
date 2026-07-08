@@ -145,18 +145,27 @@ end)
 -- end)
 
 
+-- ⚡ Bolt: Cache wind calculations lazily on-demand per surface to avoid O(N) iteration over all game.surfaces
+local function get_surface_wind_info(surface_name, wind_speeds, wind_orientations)
+	if wind_speeds[surface_name] == nil then
+		local surface = game.surfaces[surface_name]
+		if surface and surface.valid then
+			local orientation = math.floor(surface.wind_orientation*32+0.499)
+			if orientation > 31 then
+				orientation = 0
+			end
+			wind_orientations[surface_name] = (orientation + 16) % 31
+			wind_speeds[surface_name] = surface.wind_speed
+		else
+			wind_orientations[surface_name] = 0
+			wind_speeds[surface_name] = 0
+		end
+	end
+end
+
 script.on_nth_tick(2, function(event)
 	local wind_orientations = {}
 	local wind_speeds = {}
-	for a,b in pairs(game.surfaces) do
-		wind_orientations[a] = math.floor(b.wind_orientation*32+0.499)
-		if wind_orientations[a] > 31 then
-			wind_orientations[a] = 0
-		end
-		wind_orientations[a] = (wind_orientations[a] + 16) %31
-
-		wind_speeds[a] = b.wind_speed
-	end
 	
 	local runs = math.min(1,table_size(global.turbines)/20 + (global.fractional_tick or 0))
 	global.fractional_tick = runs % 1
@@ -170,6 +179,7 @@ script.on_nth_tick(2, function(event)
 				remove_entry = global.iterate
 			else
 				local turbine = global.turbines[global.iterate]
+				get_surface_wind_info(turbine.surface, wind_speeds, wind_orientations)
 				if turbine.orientation ~= wind_orientations[turbine.surface] then
 					local position = turbine.base.position
 					local surface = turbine.base.surface
